@@ -1,0 +1,47 @@
+{
+  "timeout_seconds": 45,
+  "roles": {
+    "simulator_plaintiff": "deepseek",
+    "simulator_defendant": "deepseek",
+    "simulator_heldout": "qwen",
+    "extractor": "minimax",
+    "judge": "minimax"
+  },
+  "providers": {
+    "deepseek": {
+      "base_url": "https://api.deepseek.com",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "model": "deepseek-v4-pro",
+      "token_limit_field": "max_tokens",
+      "request_options": {"thinking": {"type": "disabled"}}
+    },
+    "qwen": {
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "base_url_env": "DASHSCOPE_BASE_URL",
+      "api_key_env": "DASHSCOPE_API_KEY",
+      "windows_key_file": "../.secrets/dashscope_api_key.dpapi",
+      "model": "qwen3.8-max-0902",
+      "token_limit_field": "max_tokens",
+      "request_options": {"enable_thinking": false}
+    },
+    "minimax": {
+      "base_url": "https://api.minimax.cn/v1",
+      "base_url_env": "MINIMAX_BASE_URL",
+      "api_key_env": "MINIMAX_API_KEY",
+      "windows_key_file": "../.secrets/minimax_api_key.dpapi",
+      "model": "MiniMax-M4",
+      "token_limit_field": "max_completion_tokens",
+      "temperature": null,
+      "default_max_output_tokens": 4096,
+      "smoke_max_output_tokens": 1024,
+      "request_options": {"reasoning_effort": "medium", "reasoning_split": true}
+    },
+    "openai": {
+      "base_url": "https://api.openai.com/v1",
+      "api_key_env": "OPENAI_API_KEY",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "token_limit_field": "max_completion_tokens",
+      "request_options": {"reasoning_effort": "none", "store": false}
+    }
+  }
+}

@@ -1,0 +1,6 @@
+pytest
+requests
+datasets
+python-docx
+openpyxl
+modelscope

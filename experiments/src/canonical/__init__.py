@@ -1,0 +1,113 @@
+"""Canonical factual-mediation package for FMOC-AWR.
+
+Provides:
+- Canonical 4-tuple fact schema, closed cause-indexed vocabularies, normalizers,
+  Stage-2 deterministic deduplicator, information-wall tag stripper, and scoring
+  helpers (``canonical.schema``).
+- Injectable LLM client, exact-input SHA-256 cache, Stage-1 FactExtractor,
+  two-stage CanonicalMediationPipeline, scope-based LitigantSimulator, and
+  FrozenAdjudicator (``canonical.mediation``).
+"""
+
+from __future__ import annotations
+
+from .mediation import (
+    ADJUDICATOR_CANONICAL_SYSTEM_PROMPT,
+    ADJUDICATOR_CANONICAL_USER_TEMPLATE,
+    ADJUDICATOR_RAW_SYSTEM_PROMPT,
+    ADJUDICATOR_RAW_USER_TEMPLATE,
+    ATTRIBUTE_GLOSSARY,
+    FACT_EXTRACTOR_SYSTEM_PROMPT,
+    FACT_EXTRACTOR_USER_TEMPLATE,
+    LITIGANT_SIMULATOR_SYSTEM_PROMPT,
+    LITIGANT_SIMULATOR_USER_TEMPLATE,
+    CanonicalMediationPipeline,
+    CommercialLLMClient,
+    ExactHashCache,
+    FactExtractor,
+    FrozenAdjudicator,
+    LLMClient,
+    LitigantSimulator,
+    prompt_hashes,
+)
+from .schema import (
+    ALL_CANONICAL_ATTRIBUTES,
+    ATTRIBUTE_ALIAS_MAP,
+    CANONICAL_SCHEMA_VERSION,
+    CAUSE_ATTRIBUTE_VOCAB,
+    PARTY_ROLE_ALIAS_MAP,
+    POLARITY_ALIAS_MAP,
+    VALID_PARTY_ROLES,
+    VALID_POLARITIES,
+    VALID_VERDICT_OUTCOMES,
+    VERDICT_OUTCOME_ALIAS_MAP,
+    CanonicalFact,
+    compute_claim_verdict_metrics,
+    compute_mfr,
+    dedup_propositions,
+    extract_json_object,
+    get_allowed_attributes,
+    match_fact_against_set,
+    normalize_fact_attribute,
+    normalize_fact_value,
+    normalize_party_role,
+    normalize_polarity,
+    normalize_proposition,
+    normalize_verdict_outcome,
+    parse_chinese_number,
+    proposition_key,
+    quote_in_text,
+    split_proposition_and_quote,
+    strip_non_factual_tags,
+)
+
+__all__ = [
+    # Schema constants & vocabularies
+    "CANONICAL_SCHEMA_VERSION",
+    "VALID_PARTY_ROLES",
+    "PARTY_ROLE_ALIAS_MAP",
+    "VALID_POLARITIES",
+    "POLARITY_ALIAS_MAP",
+    "VALID_VERDICT_OUTCOMES",
+    "VERDICT_OUTCOME_ALIAS_MAP",
+    "CAUSE_ATTRIBUTE_VOCAB",
+    "ALL_CANONICAL_ATTRIBUTES",
+    "ATTRIBUTE_ALIAS_MAP",
+    "ATTRIBUTE_GLOSSARY",
+    # Schema classes & functions
+    "CanonicalFact",
+    "get_allowed_attributes",
+    "parse_chinese_number",
+    "normalize_party_role",
+    "normalize_fact_attribute",
+    "normalize_fact_value",
+    "normalize_polarity",
+    "normalize_verdict_outcome",
+    "normalize_proposition",
+    "split_proposition_and_quote",
+    "proposition_key",
+    "dedup_propositions",
+    "strip_non_factual_tags",
+    "quote_in_text",
+    "match_fact_against_set",
+    "compute_mfr",
+    "compute_claim_verdict_metrics",
+    "extract_json_object",
+    # Mediation prompts & classes
+    "FACT_EXTRACTOR_SYSTEM_PROMPT",
+    "FACT_EXTRACTOR_USER_TEMPLATE",
+    "LITIGANT_SIMULATOR_SYSTEM_PROMPT",
+    "LITIGANT_SIMULATOR_USER_TEMPLATE",
+    "ADJUDICATOR_CANONICAL_SYSTEM_PROMPT",
+    "ADJUDICATOR_CANONICAL_USER_TEMPLATE",
+    "ADJUDICATOR_RAW_SYSTEM_PROMPT",
+    "ADJUDICATOR_RAW_USER_TEMPLATE",
+    "prompt_hashes",
+    "LLMClient",
+    "CommercialLLMClient",
+    "ExactHashCache",
+    "FactExtractor",
+    "CanonicalMediationPipeline",
+    "LitigantSimulator",
+    "FrozenAdjudicator",
+]

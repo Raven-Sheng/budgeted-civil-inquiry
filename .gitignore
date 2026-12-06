@@ -1,0 +1,59 @@
+# ARIS local junction / runtime state
+.aris/tools
+.aris/runs/
+.aris/*.lock*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+
+# Jupyter & GPU experiment heavy artifacts
+.ipynb_checkpoints/
+experiments/.secrets/
+experiments/outputs/checkpoints/
+experiments/data/raw/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+
+# Judgment text may contain personal data
+experiments/data/processed/judgments_pilot_candidates.jsonl
+
+# Local research notes, agent state, and generated experiment material
+/.aris/
+/.claude/
+/.codex-r001-run/
+/archive/
+/idea-stage/
+/papers/
+/projects/
+/refine-logs/
+/research-wiki/
+/GEMINI.md
+/experiments/data/
+/experiments/outputs/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+*.dpapi
