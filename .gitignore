@@ -52,6 +52,7 @@ experiments/data/processed/judgments_pilot_candidates.jsonl
 /GEMINI.md
 /experiments/data/
 /experiments/outputs/
+/experiments/notebooks/00_colab_env_check.ipynb
 .pytest_cache/
 .env
 .env.*

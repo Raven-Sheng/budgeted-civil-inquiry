@@ -1,76 +1,55 @@
-# GPU 实验目录（VS Code + Google Colab Pro）
+# Experiment Guide · 实验指南
 
-本目录用于存放面向法律主动提问与检问协同研究（C1 / C3 / C7 / C8）的 GPU 实验代码、Notebook 入口与配置。
+[简体中文](#中文) · [English](#english)
 
-## 目录结构
+## 中文
 
-- `notebooks/`：VS Code 直连 Google Colab 运行的 `.ipynb` 入口文件
-  - `00_colab_env_check.ipynb`：Colab GPU 环境检查 + Google Drive 持久化目录初始化模板
-- `src/`：可复用的 Python 模块（数据加载、检索器、模拟器、评测指标、训练脚本）
-- `configs/`：实验超参数、模型列表与案由配置（YAML / JSON）
-- `data/`：本地管理的原始语料、清洗数据和索引输入
-- `outputs/`：本地管理的评测结果、运行日志和检查点
+在仓库根目录运行命令。安装依赖和运行测试的步骤见[项目首页](../README.md#中文)。
 
-## C1 商用 API 设置
+| 阶段 | 所需输入与运行方式 |
+| --- | --- |
+| R001 | 运行 `python -m experiments.src.build_k_norm` 生成 `experiments/data/processed/k_norm_provisions.jsonl`，然后在 Colab T4/L4 上运行[索引 Notebook](notebooks/01_build_k_norm_index.ipynb)。Notebook 会加载法条语料和检索代码，构建 BM25 与 BGE-M3 索引。 |
+| R002 | 准备本地冻结的候选案件和 R001 索引。运行 `python -m experiments.src.pilot_dataset.build_r002_pilot50 --help` 查看输入及运行选项。只重跑零发问评估时，使用 `experiments.src.pilot_dataset.run_r002_blind_only`。 |
+| R003 | 准备 R002 生成的 `pilot50_cases.jsonl`。运行 `python -m experiments.src.audit_r003.run_r003_audit --help` 查看离线检查及实时调用选项。实时审核完成后，用 `experiments.src.audit_r003.build_expert_review_worklist` 生成复核清单。 |
 
-[commercial_api.json](configs/commercial_api.json) 集中设置后续实验所用的服务商与模型。
+默认从 `experiments/data/` 读取本地语料，并将实验产物写入 `experiments/outputs/`。在 Colab 中准备法条语料时，按 Notebook 所示路径在本地会话或 Google Drive 提供文件。
 
-| 实验角色 | 配置角色 | 模型 | 环境变量 |
-| --- | --- | --- | --- |
-| 原告模拟器 | `simulator_plaintiff` | DeepSeek `deepseek-flash` | `DEEPSEEK_API_KEY` |
-| 被告模拟器 | `simulator_defendant` | DeepSeek `deepseek-flash` | `DEEPSEEK_API_KEY` |
-| 跨家族模拟器 | `simulator_heldout` | Qwen `qwen3.8-flash` | `DASHSCOPE_API_KEY` |
-| 事实抽取 | `extractor` | MiniMax `MiniMax-M4` | `MINIMAX_API_KEY` |
-| 自动评测 Judge | `judge` | MiniMax `MiniMax-M4` | `MINIMAX_API_KEY` |
+### API 配置
 
-DeepSeek 和 Qwen 模拟器发送 `temperature=0` 并关闭思考模式。截至 2026-12-05，DeepSeek 官方的 `deepseek-flash` 指向 DeepSeek-V4.1-Flash-1017。跑批时记录服务端模型标识与 `usage`。Qwen 默认使用百炼华北 2（北京）的地址。若密钥在新加坡创建，将 `DASHSCOPE_BASE_URL` 设置为 `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`。使用工作空间专属地址时，将该变量设置为密钥所属工作空间的 `/compatible-mode/v1` 地址。
+模型角色由 [commercial_api.json](configs/commercial_api.json) 定义。[commercial_api.m0-frozen.json](configs/commercial_api.m0-frozen.json) 保留了早期 M0 审核批次的配置。重跑 R003 时，用 `--output-dir` 指定独立的批次目录。
 
-已冻结的 M0 审核清单引用 [commercial_api.m0-frozen.json](configs/commercial_api.m0-frozen.json) 中的原始配置。用 Flash 重新审核时，通过 `--out-dir` 指定一个新的批次目录，从 `triage` 阶段开始。
+在环境变量中设置所需密钥。在 Colab 中可以通过 Secrets 读入并设置对应的环境变量。Windows 下 Qwen 和 MiniMax 也支持读取当前用户用 DPAPI 加密的密钥文件，路径分别为 `experiments/.secrets/dashscope_api_key.dpapi` 和 `experiments/.secrets/minimax_api_key.dpapi`。
 
-MiniMax 使用 `medium` 思考档位，客户端只返回 `content`，默认生成上限为 4096 token。其 API 采用服务端温度设置。大陆站密钥使用默认地址，国际站密钥通过 `MINIMAX_BASE_URL=https://api.minimax.io/v1` 切换地址。
+| 默认模型角色 | 密钥环境变量 | 可选地址环境变量 |
+| --- | --- | --- |
+| DeepSeek 原被告模拟器 | `DEEPSEEK_API_KEY` | — |
+| Qwen 跨模型模拟器 | `DASHSCOPE_API_KEY` | `DASHSCOPE_BASE_URL` |
+| MiniMax 事实抽取与评估 | `MINIMAX_API_KEY` | `MINIMAX_BASE_URL` |
 
-在项目根目录执行以下命令。第一条检查当前进程能否读取密钥。带 `--live` 的命令会发送一次可计费的合成提示。DeepSeek 和 Qwen 的测试生成上限为 16 token，MiniMax 的测试生成上限为 1024 token。
+运行 `python -m experiments.src.commercial_api` 检查当前环境能否读取密钥。加上 `--live simulator_plaintiff` 或 `--live judge` 会发起一次可能计费的合成提示请求。
 
-```powershell
-python -m experiments.src.commercial_api
-python -m experiments.src.commercial_api --live simulator_plaintiff
-python -m experiments.src.commercial_api --live judge
-```
+## English
 
-Windows 上的 Qwen 和 MiniMax 优先读取环境变量，也可以读取当前 Windows 用户加密保存的本地密钥。轮换密钥后，在项目根目录运行对应的 PowerShell 命令即可更新加密凭据。
+Run commands from the repository root. See the [project README](../README.md#english) for dependency installation and local tests.
 
-```powershell
-New-Item -ItemType Directory -Force -Path 'experiments/.secrets' | Out-Null
-Read-Host -AsSecureString '新的 Qwen API Key' | ConvertFrom-SecureString | Set-Content -Encoding ascii 'experiments/.secrets/dashscope_api_key.dpapi'
-Read-Host -AsSecureString '新的 MiniMax API Key' | ConvertFrom-SecureString | Set-Content -Encoding ascii 'experiments/.secrets/minimax_api_key.dpapi'
-```
+| Stage | Inputs and entry points |
+| --- | --- |
+| R001 | Run `python -m experiments.src.build_k_norm` to generate `experiments/data/processed/k_norm_provisions.jsonl`. Then run the [indexing notebook](notebooks/01_build_k_norm_index.ipynb) on a Colab T4 or L4. The notebook loads the provision corpus and retrieval code to build BM25 and BGE-M3 indices. |
+| R002 | Prepare the locally frozen case candidates and the R001 index. Run `python -m experiments.src.pilot_dataset.build_r002_pilot50 --help` for input and execution options. Use `experiments.src.pilot_dataset.run_r002_blind_only` to rerun the zero-question evaluation alone. |
+| R003 | Prepare the `pilot50_cases.jsonl` file produced by R002. Run `python -m experiments.src.audit_r003.run_r003_audit --help` for offline and live options. After a live audit, use `experiments.src.audit_r003.build_expert_review_worklist` to generate the review worklist. |
 
-在 Colab 中从包含 `experiments/` 的项目目录运行。Colab 网页端可从 Secrets 为当前 Notebook 授权对应密钥，然后在内核进程中加载。VS Code 内核如果无法读取 Colab Secrets，可改用 `from getpass import getpass` 并执行 `os.environ["DEEPSEEK_API_KEY"] = getpass("DEEPSEEK_API_KEY: ")`。使用其他角色时填对应变量名。
+By default, the scripts read local corpora from `experiments/data/` and write run artifacts to `experiments/outputs/`. For Colab, make the provisions file available in the session or Google Drive at a location listed in the notebook.
 
-```python
-import os
-from google.colab import userdata
-from experiments.src.commercial_api import CommercialAPI
+### API setup
 
-os.environ["DEEPSEEK_API_KEY"] = userdata.get("DEEPSEEK_API_KEY")
-api = CommercialAPI()
-# 显式连通性测试，取消下一行的注释后会发起一次请求。
-# result = api.complete("simulator_plaintiff", [{"role": "user", "content": "请仅回复 OK。"}], max_output_tokens=16)
-```
+[commercial_api.json](configs/commercial_api.json) defines the model roles. [commercial_api.m0-frozen.json](configs/commercial_api.m0-frozen.json) records the settings used for the earlier M0 audit batch. Use `--output-dir` to give a fresh R003 run its own directory.
 
-`complete()` 返回文本、角色、请求与响应的模型标识及 token 用量。接口报错或输出截断时抛出 `CommercialAPIError`，方便调用方按实验批次决定是否重试。真实案例入批前应按项目规则脱敏，Judge 的输入由后续裁判墙构建。
+Set the required credentials as environment variables. In Colab, you can read them from Secrets and set the corresponding environment variables. On Windows, Qwen and MiniMax can also read credentials encrypted for the current user with DPAPI from `experiments/.secrets/dashscope_api_key.dpapi` and `experiments/.secrets/minimax_api_key.dpapi`, respectively.
 
-## Colab Pro 推荐工作流
+| Default model role | Key environment variable | Optional endpoint environment variable |
+| --- | --- | --- |
+| DeepSeek plaintiff and defendant simulators | `DEEPSEEK_API_KEY` | — |
+| Qwen cross-model simulator | `DASHSCOPE_API_KEY` | `DASHSCOPE_BASE_URL` |
+| MiniMax fact extraction and evaluation | `MINIMAX_API_KEY` | `MINIMAX_BASE_URL` |
 
-1. **在 VS Code 中打开仓库根目录**，打开 `experiments/notebooks/` 下的对应 `.ipynb`。
-2. **按阶段选卡**（右上角 `Select Kernel` → `Colab` → `New Colab Server`）：
-   - 写代码 / 跑纯 API：本地或 Colab CPU
-   - 向量建库 / 流程冒烟：`T4 (15 GB)`
-   - 7B–8B 推理评测与 Pilot：`L4 (24 GB)`（支持 `bf16` + FlashAttention-2，性价比最高）
-   - 7B–8B 正式训练（LoRA-SFT / DPO / 离线 DAG-GRPO）：`A100 (40/80 GB)`
-3. **持久化目录约定**：挂载 Google Drive 后，大文件统一写入 `/content/drive/MyDrive/legal_research/`：
-   - `data/`：原始与清洗后的裁判文书/案件集
-   - `indices/`：法条、类案、书证向量检索索引
-   - `checkpoints/`：LoRA 权重与训练断点
-   - `outputs/`：完整多轮交互轨迹与评测日志
-4. **防闲置扣费**：跑完长实验后及时断开并删除 Colab Server，或在最后一个单元格启用 `runtime.unassign()`。
+Run `python -m experiments.src.commercial_api` to check whether the credentials are available. Adding `--live simulator_plaintiff` or `--live judge` sends a synthetic prompt that may incur a charge.
